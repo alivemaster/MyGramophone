@@ -39,7 +39,8 @@ data class PluginOrigin(
 
 /**
  * plugins/<id> is the package. data/<id> is kept when the package is deleted.
- * .order.json is the list order. .origin.json is where that package came from:
+ * .order.json is the installed-list order. .tab-order.json is only the home-screen
+ * tab order. .origin.json is where that package came from:
  * a local install stores the version and no repo, a GitHub install also stores
  * owner/repo. A package is replaced only by another from the same place.
  */
@@ -56,14 +57,7 @@ class PluginStore(private val root: File) {
     fun packageDir(id: String): File = pluginDir(id)
 
     fun list(locale: Locale): List<InstalledPlugin> {
-        val dirs = pluginsDir.listFiles().orEmpty().filter {
-            it.isDirectory && isPluginId(it.name)
-        }
-        val byName = dirs.associateBy { it.name }
-        val order = readOrder()
-        val ordered = order.mapNotNull { byName[it] }
-        val rest = dirs.filter { it.name !in order }.sortedBy { it.name }
-        return (ordered + rest).map { dir ->
+        return directoriesInOrder().map { dir ->
             val enabled = isEnabled(dir.name)
             try {
                 val manifest = PluginManifest.read(dir)
@@ -74,6 +68,42 @@ class PluginStore(private val root: File) {
                 InstalledPlugin(dir.name, dir.name, "", true, enabled)
             }
         }
+    }
+
+    /** Home-screen tabs. Installed-list order is [list]. */
+    fun tabs(locale: Locale): List<InstalledPlugin> {
+        val shown = list(locale).filter { !it.broken && it.enabled }
+        val rank = readIds(TAB_ORDER_FILE).withIndex().associate { it.value to it.index }
+        val known = shown.filter { it.directoryName in rank }.sortedBy { rank.getValue(it.directoryName) }
+        val rest = shown.filter { it.directoryName !in rank }
+        return known + rest
+    }
+
+    /**
+     * [tabIds] is the new order of plugins shown as tabs.
+     * This does not change [list]. Plugins that are not tabs keep their places here.
+     */
+    fun setTabOrder(tabIds: List<String>) {
+        val installed = directoriesInOrder().map { it.name }.toHashSet()
+        val moving = tabIds.filter { it in installed }.distinct()
+        if (moving.isEmpty()) return
+        val current = readIds(TAB_ORDER_FILE).filter { it in installed }
+        val known = current.toHashSet()
+        val base = current + moving.filter { it !in known }
+        val queue = ArrayDeque(moving)
+        val moveSet = moving.toHashSet()
+        writeIds(TAB_ORDER_FILE, base.map { id -> if (id in moveSet) queue.removeFirst() else id })
+    }
+
+    private fun directoriesInOrder(): List<File> {
+        val dirs = pluginsDir.listFiles().orEmpty().filter {
+            it.isDirectory && isPluginId(it.name)
+        }
+        val byName = dirs.associateBy { it.name }
+        val order = readOrder()
+        val ordered = order.mapNotNull { byName[it] }
+        val rest = dirs.filter { it.name !in order }.sortedBy { it.name }
+        return ordered + rest
     }
 
     /** Missing file means on. The flag lives in the data directory, so reinstalling keeps it. */
@@ -141,6 +171,8 @@ class PluginStore(private val root: File) {
         }
         val order = readOrder()
         if (order.remove(id)) writeOrder(order)
+        val tabs = readIds(TAB_ORDER_FILE)
+        if (tabs.remove(id)) writeIds(TAB_ORDER_FILE, tabs)
         PluginHeaderCache.invalidate()
         PluginLikes.clear()
     }
@@ -200,8 +232,12 @@ class PluginStore(private val root: File) {
         writeOrder(order)
     }
 
-    private fun readOrder(): MutableList<String> {
-        val file = File(pluginsDir, ORDER_FILE)
+    private fun readOrder(): MutableList<String> = readIds(ORDER_FILE)
+
+    private fun writeOrder(ids: List<String>) = writeIds(ORDER_FILE, ids)
+
+    private fun readIds(name: String): MutableList<String> {
+        val file = File(pluginsDir, name)
         if (!file.isFile) return mutableListOf()
         return try {
             val arr = JSONArray(file.readText(Charsets.UTF_8))
@@ -211,13 +247,13 @@ class PluginStore(private val root: File) {
         }
     }
 
-    private fun writeOrder(ids: List<String>) {
+    private fun writeIds(name: String, ids: List<String>) {
         pluginsDir.mkdirs()
         val arr = JSONArray()
         ids.forEach { arr.put(it) }
-        val tmp = File(pluginsDir, "$ORDER_FILE.tmp")
+        val tmp = File(pluginsDir, "$name.tmp")
         tmp.writeText(arr.toString(), Charsets.UTF_8)
-        val dest = File(pluginsDir, ORDER_FILE)
+        val dest = File(pluginsDir, name)
         if (dest.exists() && !dest.delete()) throw PluginPackageException(PluginFailureKind.Io)
         if (!tmp.renameTo(dest)) throw PluginPackageException(PluginFailureKind.Io)
     }
@@ -226,6 +262,7 @@ class PluginStore(private val root: File) {
         const val TAG = "Mygomusic"
         const val ORIGIN_FILE = ".origin.json"
         const val ORDER_FILE = ".order.json"
+        const val TAB_ORDER_FILE = ".tab-order.json"
         const val ENABLED_FILE = "enabled"
     }
 }

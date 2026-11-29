@@ -71,6 +71,23 @@ class PluginListFragment : BasePreferenceFragment() {
             isSelectable = false
             isPersistent = false
         }
+        requireNotNull(findPreference<PluginTabOrderPreference>("mygomusic_plugin_tab_order"))
+            .setOnPreferenceChangeListener { _, value ->
+                @Suppress("UNCHECKED_CAST")
+                model.setTabOrder(value as List<String>)
+                true
+            }
+    }
+
+    override fun onDisplayPreferenceDialog(preference: Preference) {
+        if (preference is PluginTabOrderPreference) {
+            val f = PluginTabOrderPreference.PluginTabOrderDialog.newInstance(preference.key)
+            @Suppress("deprecation") // original class does it like this as well
+            f.setTargetFragment(this, 0)
+            f.show(parentFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+        } else {
+            super.onDisplayPreferenceDialog(preference)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

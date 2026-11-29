@@ -36,6 +36,21 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="mygomusic_home"
+        android:layout="@layout/preference_category_md"
+        android:title="@string/settings_preference_category_home">
+
+        <org.akanework.gramophone.mygomusic.PluginTabOrderPreference
+            android:key="mygomusic_plugin_tab_order"
+            android:layout="@layout/preference_basic"
+            android:persistent="false"
+            android:summary="@string/mygomusic_plugin_tab_order_summary"
+            android:title="@string/mygomusic_plugin_tab_order"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:key="mygomusic_plugin_list"
         android:layout="@layout/preference_category_md"
         android:title="@string/mygomusic_plugin_list_title">

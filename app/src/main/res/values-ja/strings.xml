@@ -612,4 +612,6 @@
     <string name="mygomusic_quality_standard">標準</string>
     <string name="mygomusic_quality_high">高</string>
     <string name="mygomusic_quality_lossless">ロスレス</string>
+    <string name="mygomusic_plugin_tab_order">プラグインのタブの順序を設定する</string>
+    <string name="mygomusic_plugin_tab_order_summary">有効なプラグインだけが対象です。プラグインのタブはアプリ本体のタブの後に表示されます。</string>
 </resources>

@@ -401,6 +401,10 @@
     <string name="mygomusic_quality_standard">Standard</string>
     <string name="mygomusic_quality_high">High</string>
     <string name="mygomusic_quality_lossless">Lossless</string>
+    <!-- Reorder plugin tabs on the home screen. Title -->
+    <string name="mygomusic_plugin_tab_order">Configure plugin tab order</string>
+    <!-- Reorder plugin tabs on the home screen. Subtext -->
+    <string name="mygomusic_plugin_tab_order_summary">Only enabled plugins are included. Plugin tabs are shown after the app\'s own tabs.</string>
     <!-- Toggle which makes color detection for album cover based color use more CPU to detect the
     color, which improves accuracy but causes some lags on old devices. Subtext -->
     <string name="settings_color_accuracy_summary">Make color generation accurate</string>

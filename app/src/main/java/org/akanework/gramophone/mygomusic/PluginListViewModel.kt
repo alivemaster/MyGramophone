@@ -195,6 +195,24 @@ class PluginListViewModel(app: Application) : AndroidViewModel(app) {
         update { it.copy(failure = null) }
     }
 
+    fun setTabOrder(ids: List<String>) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { store.setTabOrder(ids) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "tab order", e)
+                update {
+                    it.copy(
+                        failure = e as? PluginPackageException
+                            ?: PluginPackageException(PluginFailureKind.Io, cause = e),
+                    )
+                }
+            }
+        }
+    }
+
     fun setEnabled(id: String, on: Boolean) {
         viewModelScope.launch {
             try {

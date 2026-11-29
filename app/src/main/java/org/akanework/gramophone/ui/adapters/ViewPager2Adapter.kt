@@ -157,7 +157,7 @@ class ViewPager2Adapter(
         // Listing the plugin directory is a disk read. The pager has to update on the main thread.
         return allowDiskAccessInStrictMode {
             try {
-                PluginStore(context).list(uiLocale()).filter { !it.broken && it.enabled }
+                PluginStore(context).tabs(uiLocale())
                     .map { PluginTab(it.directoryName, it.title) }
             } catch (e: Exception) {
                 Log.w("ViewPager2Adapter", "plugins", e)

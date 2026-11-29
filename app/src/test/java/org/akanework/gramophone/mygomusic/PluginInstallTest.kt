@@ -207,6 +207,36 @@ class PluginInstallTest {
     }
 
     @Test
+    fun tabOrderMovesShownPluginsAndLeavesTheRest() {
+        val root = tempDir()
+        try {
+            val store = PluginStore(root)
+            val cache = File(root, "cache").apply { mkdirs() }
+            installFixture(store, cache, "a", "1")
+            installFixture(store, cache, "b", "1")
+            installFixture(store, cache, "c", "1")
+            store.setEnabled("b", false)
+            store.setTabOrder(listOf("c", "a"))
+            assertEquals(listOf("a", "b", "c"), store.list(Locale.ENGLISH).map { it.directoryName })
+            assertEquals(listOf("c", "a"), store.tabs(Locale.ENGLISH).map { it.directoryName })
+            store.setEnabled("b", true)
+            assertEquals(listOf("c", "a", "b"), store.tabs(Locale.ENGLISH).map { it.directoryName })
+            store.setTabOrder(listOf("a", "b", "c"))
+            store.setEnabled("b", false)
+            store.setTabOrder(listOf("c", "a"))
+            store.setEnabled("b", true)
+            assertEquals(listOf("c", "b", "a"), store.tabs(Locale.ENGLISH).map { it.directoryName })
+            assertEquals(listOf("a", "b", "c"), store.list(Locale.ENGLISH).map { it.directoryName })
+            store.delete("b")
+            assertEquals(listOf("c", "a"), store.tabs(Locale.ENGLISH).map { it.directoryName })
+            store.setTabOrder(emptyList())
+            assertEquals(listOf("c", "a"), store.tabs(Locale.ENGLISH).map { it.directoryName })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun directoryCopySkipsHiddenFiles() {
         val cache = tempDir()
         try {

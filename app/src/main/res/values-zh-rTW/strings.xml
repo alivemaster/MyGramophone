@@ -616,4 +616,6 @@
     <string name="mygomusic_quality_standard">標準</string>
     <string name="mygomusic_quality_high">高</string>
     <string name="mygomusic_quality_lossless">無損</string>
+    <string name="mygomusic_plugin_tab_order">配置插件標籤頁順序</string>
+    <string name="mygomusic_plugin_tab_order_summary">僅對已啟用的插件生效。插件標籤頁顯示在應用自帶標籤頁之後。</string>
 </resources>
