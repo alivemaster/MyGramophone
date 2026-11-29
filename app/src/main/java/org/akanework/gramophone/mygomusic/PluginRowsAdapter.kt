@@ -67,7 +67,20 @@ internal class PluginRowsAdapter(
     private var coverPixels = PluginCovers.UNSPECIFIED_PIXELS
     private var listView: MyRecyclerView? = null
     private var currentMediaItem: String? = null
+        set(value) {
+            if (field == value) return
+            val previous = field
+            field = value
+            // A full bind reloads every cover. Playback only retouches the mark.
+            notifyTracks(previous, identity = true)
+            notifyTracks(value, identity = true)
+        }
     private var currentIsPlaying: Boolean? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value != null) notifyTracks(currentMediaItem, identity = false)
+        }
 
     /** Long-press reorders tracks. Only an own, unfixed playlist that exports `movePlaylistTrack`. */
     var reorderEnabled: Boolean = false
@@ -107,7 +120,6 @@ internal class PluginRowsAdapter(
             object : Player.Listener {
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     currentMediaItem = mediaItem?.mediaId
-                    notifyPlaying()
                 }
 
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -115,7 +127,6 @@ internal class PluginRowsAdapter(
                     currentIsPlaying = playWhenReady &&
                         player.playbackState != Player.STATE_ENDED &&
                         player.playbackState != Player.STATE_IDLE
-                    notifyPlaying()
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -123,7 +134,6 @@ internal class PluginRowsAdapter(
                     currentIsPlaying = player.playWhenReady &&
                         playbackState != Player.STATE_ENDED &&
                         playbackState != Player.STATE_IDLE
-                    notifyPlaying()
                 }
             },
         ) {
@@ -131,7 +141,6 @@ internal class PluginRowsAdapter(
             currentIsPlaying = it.playWhenReady &&
                 it.playbackState != Player.STATE_ENDED &&
                 it.playbackState != Player.STATE_IDLE
-            notifyPlaying()
         }
     }
 
@@ -281,6 +290,25 @@ internal class PluginRowsAdapter(
         }
     }
 
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        val row = holder as? RowHolder
+        val track = (entries.getOrNull(position) as? Entry.Track)?.track
+        if (payloads.isEmpty() || row == null || track == null) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        // false: play or pause. true: this row became, or stopped being, the current one.
+        if (payloads.none { it is Boolean && it }) {
+            row.nowPlaying.drawable?.level = if (currentIsPlaying == true) 1 else 0
+            return
+        }
+        bindNowPlaying(row, track, animate = true)
+    }
+
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         if (holder is RowHolder) {
             holder.itemView.setOnClickListener(null)
@@ -377,9 +405,22 @@ internal class PluginRowsAdapter(
             val current = currentTrack(holder) ?: return@setOnClickListener
             onTrackMenu(current, it)
         }
+        bindNowPlaying(holder, track, animate = false)
+    }
+
+    /** [animate] lets a row that just stopped playing shrink the bars before hiding them. */
+    private fun bindNowPlaying(holder: RowHolder, track: PluginTrack, animate: Boolean) {
         val playing = currentMediaItem != null &&
             currentMediaItem == pluginMediaId(pluginId, track.id)
         if (!playing) {
+            if (animate) {
+                (holder.nowPlaying.drawable as? NowPlayingDrawable)?.level2Done = Runnable {
+                    holder.nowPlaying.visibility = View.GONE
+                    holder.nowPlaying.setImageDrawable(null)
+                }
+                holder.nowPlaying.drawable?.level = 2
+                return
+            }
             holder.nowPlaying.visibility = View.GONE
             holder.nowPlaying.setImageDrawable(null)
             return
@@ -449,9 +490,14 @@ internal class PluginRowsAdapter(
         return entries.getOrNull(holder.bindingAdapterPosition) as? Entry.Track
     }
 
-    private fun notifyPlaying() {
-        if (entries.none { it is Entry.Track }) return
-        notifyDataSetChanged()
+    /** Every row of this track. One id can sit in more than one group on a home page. */
+    private fun notifyTracks(mediaId: String?, identity: Boolean) {
+        if (mediaId == null) return
+        entries.forEachIndexed { index, entry ->
+            if (entry is Entry.Track && pluginMediaId(pluginId, entry.track.id) == mediaId) {
+                notifyItemChanged(index, identity)
+            }
+        }
     }
 
     private sealed interface Entry {
