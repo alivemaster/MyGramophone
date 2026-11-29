@@ -203,8 +203,6 @@ internal sealed interface PluginPage {
         val title: String,
         val albums: List<PluginRow>,
         val tracks: List<PluginTrack>,
-        /** Null when the source has no `followArtist`. Otherwise whether the listener follows them. */
-        val following: Boolean?,
         val add: Boolean = false,
         val artist: Boolean = false,
         val album: Boolean = false,
@@ -620,15 +618,10 @@ internal class PluginLibrary(context: Context) {
             title = person?.str("name").orEmpty().ifEmpty { title },
             albums = albumRows(obj.optJSONArray("albums")),
             tracks = parseTracks(obj.optJSONArray("tracks")),
-            following = if ("followArtist" in ctx.exports) person?.bool("following") == true else null,
             add = links.add,
             artist = links.artist,
             album = links.album,
         )
-    }
-
-    suspend fun follow(pluginId: String, id: String, on: Boolean) = act(pluginId) {
-        it.runtime.call("followArtist", mapOf("id" to id, "on" to on))
     }
 
     suspend fun saveAlbum(pluginId: String, id: String, on: Boolean) = act(pluginId) {

@@ -83,7 +83,6 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
             requireActivity().supportFragmentManager.popBackStack()
         }
         scaffold.toolbar?.inflateMenu(R.menu.mygomusic_page_menu)
-        scaffold.toolbar?.menu?.findItem(R.id.mygomusic_follow)?.isVisible = false
         scaffold.toolbar?.setOnMenuItemClickListener { item ->
             if (item.itemId != R.id.mygomusic_save) return@setOnMenuItemClickListener false
             toggleSaved()

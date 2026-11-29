@@ -39,11 +39,9 @@ class PluginArtistFragment : BaseFragment(true) {
     private val cache: PluginPageCache by activityViewModels()
     private var shown: PluginPage.Artist? = null
     private var loadJob: Job? = null
-    private var following: Boolean? = null
     private var canAdd = false
     private var canArtist = false
     private var canAlbum = false
-    private var busy = false
     private lateinit var scaffold: PluginScaffold
     private lateinit var rows: PluginRowsAdapter
 
@@ -74,13 +72,6 @@ class PluginArtistFragment : BaseFragment(true) {
         scaffold.collapsing?.title = titleArg()
         scaffold.toolbar?.setNavigationOnClickListener {
             requireActivity().supportFragmentManager.popBackStack()
-        }
-        scaffold.toolbar?.inflateMenu(R.menu.mygomusic_page_menu)
-        scaffold.toolbar?.menu?.findItem(R.id.mygomusic_save)?.isVisible = false
-        scaffold.toolbar?.setOnMenuItemClickListener { item ->
-            if (item.itemId != R.id.mygomusic_follow) return@setOnMenuItemClickListener false
-            toggleFollow()
-            true
         }
         scaffold.refresh.setOnRefreshListener { load(force = true) }
         return scaffold.root
@@ -180,37 +171,6 @@ class PluginArtistFragment : BaseFragment(true) {
         }
     }
 
-    private fun toggleFollow() {
-        val current = following ?: return
-        val id = idArg()
-        if (busy || id.isEmpty()) return
-        busy = true
-        applyFollow()
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                library.follow(pluginId(), id, !current)
-                if (view == null) return@launch
-                following = !current
-                shown = shown?.copy(following = !current)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (view != null) reportPluginCall(this@PluginArtistFragment, pluginId(), e)
-            } finally {
-                busy = false
-                if (view != null) applyFollow()
-            }
-        }
-    }
-
-    private fun applyFollow() {
-        val item = scaffold.toolbar?.menu?.findItem(R.id.mygomusic_follow) ?: return
-        val state = following
-        item.isVisible = state != null
-        item.isEnabled = !busy
-        if (state != null) item.setTitle(if (state) R.string.mygomusic_unfollow else R.string.mygomusic_follow)
-    }
-
     private fun useSongs(row: PluginRow, block: (List<PluginTrack>, String) -> Unit) {
         viewLifecycleOwner.lifecycleScope.launch {
             scaffold.refresh.isRefreshing = true
@@ -267,11 +227,9 @@ class PluginArtistFragment : BaseFragment(true) {
     }
 
     private fun show(page: PluginPage.Artist) {
-        following = page.following
         canAdd = page.add
         canArtist = page.artist
         canAlbum = page.album
-        applyFollow()
         if (page.title.isNotEmpty()) {
             scaffold.collapsing?.title = page.title
         }
