@@ -101,6 +101,14 @@ class ViewPager2Adapter(
         updateTabVisibility()
     }
 
+    /** Null when [position] is one of the local tabs. */
+    fun pluginIdAt(position: Int): String? {
+        if (position < 0 || position >= itemCount) return null
+        val local = visibleLocalCount()
+        if (position < local) return null
+        return pluginTabs[position - local].id
+    }
+
     fun label(position: Int): String {
         val local = visibleLocalCount()
         return if (position < local) context.getString(tabs[position]!!.label)

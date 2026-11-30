@@ -628,6 +628,17 @@ internal class PluginLibrary(context: Context) {
         it.runtime.call("saveAlbum", mapOf("id" to id, "on" to on))
     }
 
+    suspend fun search(pluginId: String, query: String, kind: SearchKind, offset: Int): SearchPage =
+        io(pluginId) { ctx ->
+            parseSearchPage(
+                ctx.runtime.call(
+                    "search",
+                    mapOf("query" to query, "kind" to kind.wire, "offset" to offset),
+                ),
+                kind,
+            )
+        }
+
     suspend fun moveTrack(pluginId: String, id: String, from: Int, to: Int) = act(pluginId) {
         // Both indices are from the list before the move. `to` is where the track ends up.
         it.runtime.call("movePlaylistTrack", mapOf("id" to id, "from" to from, "to" to to))
@@ -845,7 +856,10 @@ internal class PluginLibrary(context: Context) {
         val manifest = PluginManifest.read(dir)
         if (manifest.playback != "stream") return null
         val runtime = PluginRuntime(manifest, dir, store.dataDir(pluginId), locale())
-        return Ctx(pluginId, manifest, runtime, runtime.exports())
+        val names = runtime.exports()
+        // The toolbar reads this same cache. This is the tab's own export read, not a pass over every plugin.
+        PluginLikes.remember(pluginId, names)
+        return Ctx(pluginId, manifest, runtime, names)
     }
 
     private fun locale(): Locale {

@@ -62,6 +62,8 @@ internal class PluginRowsAdapter(
     private val context = fragment.requireContext()
     private var entries: List<Entry> = emptyList()
     private var tracks: List<PluginTrack> = emptyList()
+    private var onCategory: (View) -> Unit = {}
+    private var onSort: (View) -> Unit = {}
     private var cards = false
     private var gridHeight = 0
     private var coverPixels = PluginCovers.UNSPECIFIED_PIXELS
@@ -197,6 +199,41 @@ internal class PluginRowsAdapter(
         notifyDataSetChanged()
     }
 
+    /**
+     * Search results. The count bar stays, including at zero. Play and shuffle stay hidden.
+     * Album results use cards. Tracks and the other kinds use rows.
+     */
+    fun submitSearch(
+        count: Int,
+        tracks: List<PluginTrack>,
+        rows: List<PluginRow>,
+        cards: Boolean,
+        note: String?,
+        onCategory: (View) -> Unit,
+        onSort: (View) -> Unit,
+        queueTitle: String,
+    ) {
+        this.tracks = tracks
+        this.cards = cards
+        this.onCategory = onCategory
+        this.onSort = onSort
+        reorderEnabled = false
+        entries = buildList {
+            add(Entry.Decor(count, tracks = false, search = true))
+            if (!note.isNullOrEmpty()) add(Entry.Note(note))
+            if (tracks.isNotEmpty()) {
+                tracks.forEachIndexed { index, track ->
+                    add(Entry.Track(track, index, null, queueTitle))
+                }
+            } else if (cards) {
+                rows.forEach { add(Entry.Card(it)) }
+            } else {
+                rows.forEach { add(Entry.Row(it)) }
+            }
+        }
+        notifyDataSetChanged()
+    }
+
     fun clear() {
         entries = emptyList()
         tracks = emptyList()
@@ -209,6 +246,7 @@ internal class PluginRowsAdapter(
 
     fun fullSpan(position: Int): Boolean {
         val entry = entries.getOrNull(position) ?: return true
+        if (entry is Entry.Note) return true
         return pluginRowFullSpan(cards, entry is Entry.Card, entry is Entry.Decor || entry is Entry.Header)
     }
 
@@ -267,6 +305,7 @@ internal class PluginRowsAdapter(
         is Entry.Decor -> R.layout.general_decor
         is Entry.Header -> R.layout.mygomusic_section
         is Entry.Card -> R.layout.adapter_grid_card
+        is Entry.Note -> R.layout.mygomusic_search_note
         is Entry.Row, is Entry.Track -> R.layout.adapter_list_card_larger
     }
 
@@ -276,6 +315,7 @@ internal class PluginRowsAdapter(
             R.layout.general_decor -> DecorHolder(view)
             R.layout.mygomusic_section -> HeaderHolder(view)
             R.layout.adapter_grid_card -> CardHolder(view)
+            R.layout.mygomusic_search_note -> NoteHolder(view)
             else -> RowHolder(view).also(::addRowRipple)
         }
     }
@@ -285,6 +325,7 @@ internal class PluginRowsAdapter(
             is Entry.Decor -> bindDecor(holder as DecorHolder, entry)
             is Entry.Header -> (holder as HeaderHolder).title.text = entry.title
             is Entry.Card -> bindCard(holder as CardHolder, entry.row)
+            is Entry.Note -> (holder as NoteHolder).text.text = entry.text
             is Entry.Row -> bindRow(holder as RowHolder, entry.row)
             is Entry.Track -> bindTrack(holder as RowHolder, entry)
         }
@@ -329,11 +370,33 @@ internal class PluginRowsAdapter(
             holder.shuffleAll.setOnClickListener(null)
             holder.create.setOnClickListener(null)
             holder.create.visibility = View.GONE
+            holder.category.setOnClickListener(null)
+            holder.sort.setOnClickListener(null)
+            holder.category.visibility = View.GONE
         }
         super.onViewRecycled(holder)
     }
 
     private fun bindDecor(holder: DecorHolder, decor: Entry.Decor) {
+        if (decor.search) {
+            holder.playAll.visibility = View.GONE
+            holder.shuffleAll.visibility = View.GONE
+            holder.create.visibility = View.GONE
+            holder.jumpUp.visibility = View.GONE
+            holder.jumpDown.visibility = View.GONE
+            holder.playAll.setOnClickListener(null)
+            holder.shuffleAll.setOnClickListener(null)
+            holder.create.setOnClickListener(null)
+            holder.sort.visibility = View.VISIBLE
+            holder.category.visibility = View.VISIBLE
+            holder.counter.text = context.resources.getQuantityString(R.plurals.items, decor.count, decor.count)
+            holder.category.setOnClickListener { onCategory(it) }
+            holder.sort.setOnClickListener { onSort(it) }
+            return
+        }
+        holder.category.visibility = View.GONE
+        holder.category.setOnClickListener(null)
+        holder.sort.setOnClickListener(null)
         val songs = decor.tracks && decor.count > 0
         holder.playAll.visibility = if (songs) View.VISIBLE else View.GONE
         holder.shuffleAll.visibility = if (songs) View.VISIBLE else View.GONE
@@ -506,8 +569,10 @@ internal class PluginRowsAdapter(
             val tracks: Boolean,
             val create: Boolean = false,
             val albums: Boolean = false,
+            val search: Boolean = false,
         ) : Entry
         data class Header(val title: String) : Entry
+        data class Note(val text: String) : Entry
         data class Row(val row: PluginRow) : Entry
         data class Card(val row: PluginRow) : Entry
         /** [queue] null uses the track page's live list, which drag reorders. */
@@ -521,6 +586,7 @@ internal class PluginRowsAdapter(
 
     private class DecorHolder(view: View) : RecyclerView.ViewHolder(view) {
         val counter: TextView = view.findViewById(R.id.song_counter)
+        val category: MaterialButton = view.findViewById(R.id.mygomusic_category)
         val playAll: MaterialButton = view.findViewById(R.id.play_all)
         val shuffleAll: MaterialButton = view.findViewById(R.id.shuffle_all)
         val sort: MaterialButton = view.findViewById(R.id.sort)
@@ -531,6 +597,10 @@ internal class PluginRowsAdapter(
 
     private class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.title)
+    }
+
+    private class NoteHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val text: TextView = view.findViewById(R.id.mygomusic_search_note)
     }
 
     private class CardHolder(view: View) : RecyclerView.ViewHolder(view) {

@@ -53,7 +53,9 @@ import org.akanework.gramophone.logic.enableEdgeToEdgePaddingListener
 import org.akanework.gramophone.logic.needsManualSnackBarInset
 import org.akanework.gramophone.logic.updateMargin
 import org.akanework.gramophone.logic.utils.SdScanner
+import org.akanework.gramophone.mygomusic.PluginLikes
 import org.akanework.gramophone.mygomusic.PluginPlaylistFragment
+import org.akanework.gramophone.mygomusic.PluginSearchFragment
 import org.akanework.gramophone.logic.setMediaItemsWithTitle
 import org.akanework.gramophone.ui.MainActivity
 import org.akanework.gramophone.ui.adapters.ViewPager2Adapter
@@ -74,6 +76,9 @@ class ViewPagerFragment : BaseFragment(true) {
     val recycledViewPool = RecyclerView.RecycledViewPool()
     private lateinit var viewPager2: ViewPager2
     private lateinit var adapter: ViewPager2Adapter
+    private var topAppBar: MaterialToolbar? = null
+    private var pageCallback: ViewPager2.OnPageChangeCallback? = null
+    private val exportsListener: () -> Unit = { view?.post { updateSearchItem() } }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -83,6 +88,7 @@ class ViewPagerFragment : BaseFragment(true) {
         val rootView = inflater.inflate(R.layout.fragment_viewpager, container, false)
         val tabLayout = rootView.findViewById<TabLayout>(R.id.tab_layout)
         val topAppBar = rootView.findViewById<MaterialToolbar>(R.id.topAppBar)
+        this.topAppBar = topAppBar
         viewPager2 = rootView.findViewById(R.id.fragment_viewpager)
 
         appBarLayout = rootView.findViewById(R.id.appbarlayout)
@@ -94,7 +100,14 @@ class ViewPagerFragment : BaseFragment(true) {
             val activity = requireActivity() as MainActivity
             when (it.itemId) {
                 R.id.search -> {
-                    activity.startFragment(SearchFragment())
+                    val pluginId = adapter.pluginIdAt(viewPager2.currentItem)
+                    if (pluginId == null) {
+                        activity.startFragment(SearchFragment())
+                    } else {
+                        activity.startFragment(PluginSearchFragment()) {
+                            putString(PluginSearchFragment.ARG_PLUGIN, pluginId)
+                        }
+                    }
                 }
 
                 R.id.equalizer -> {
@@ -269,12 +282,45 @@ class ViewPagerFragment : BaseFragment(true) {
             viewPager2.isUserInputEnabled = true
         }
 
+        pageCallback = object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                updateSearchItem()
+            }
+        }
+        viewPager2.registerOnPageChangeCallback(pageCallback!!)
+        PluginLikes.addListener(exportsListener)
+        updateSearchItem()
+
         return rootView
+    }
+
+    override fun onDestroyView() {
+        pageCallback?.let { if (::viewPager2.isInitialized) viewPager2.unregisterOnPageChangeCallback(it) }
+        pageCallback = null
+        PluginLikes.removeListener(exportsListener)
+        topAppBar = null
+        super.onDestroyView()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::adapter.isInitialized) adapter.refreshPlugins()
+        if (::adapter.isInitialized) {
+            adapter.refreshPlugins()
+            updateSearchItem()
+        }
+    }
+
+    /**
+     * Local tabs always show search. A plugin tab shows it only after that tab has read its
+     * exports and `search` is one of them. The cache starts empty, so cold start does not
+     * open a runtime per plugin just to decide the icon.
+     */
+    private fun updateSearchItem() {
+        val bar = topAppBar ?: return
+        if (!::adapter.isInitialized || !::viewPager2.isInitialized) return
+        val item = bar.menu.findItem(R.id.search) ?: return
+        val pluginId = adapter.pluginIdAt(viewPager2.currentItem)
+        item.isVisible = pluginId == null || PluginLikes.peek(pluginId)?.contains("search") == true
     }
 
     fun maybeReportFullyDrawn(itemId: Int) {

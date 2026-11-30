@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/natural"
+            android:title="@string/natural_order" />
+        <item
+            android:id="@+id/name"
+            android:title="@string/sort_by_name" />
+        <item
+            android:id="@+id/artist"
+            android:title="@string/sort_by_artist" />
+        <item
+            android:id="@+id/album"
+            android:title="@string/sort_by_album" />
+        <item
+            android:id="@+id/release_date"
+            android:title="@string/sort_by_release_date" />
+    </group>
+    <item
+        android:id="@+id/reverse_order"
+        android:checkable="true"
+        android:title="@string/reverse_order" />
+</menu>

@@ -601,6 +601,8 @@
     <string name="mygomusic_saved_albums">保存したアルバム</string>
     <string name="mygomusic_stations">ラジオ</string>
     <string name="mygomusic_shows">ポッドキャスト</string>
+    <string name="mygomusic_search_none">見つかりませんでした</string>
+    <string name="category">カテゴリ</string>
     <string name="mygomusic_see_more">もっと見る</string>
     <string name="mygomusic_go_to_artist">アーティストを見る: %1$s</string>
     <string name="mygomusic_go_to_album">アルバムを見る: %1$s</string>

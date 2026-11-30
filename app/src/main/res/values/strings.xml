@@ -385,6 +385,8 @@
     <string name="mygomusic_saved_albums">Saved albums</string>
     <string name="mygomusic_stations">Radio</string>
     <string name="mygomusic_shows">Podcasts</string>
+    <string name="mygomusic_search_none">Nothing found</string>
+    <string name="category">Category</string>
     <string name="mygomusic_see_more">See more</string>
     <!-- Track menu. One item for each artist the song credits who has a page. %1$s is the name. -->
     <string name="mygomusic_go_to_artist">Go to artist: %1$s</string>
