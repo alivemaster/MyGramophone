@@ -81,12 +81,6 @@ class AboutSettingsFragment : BasePreferenceFragment() {
                 )
         } else if (preference.key == "contributors") {
             startActivity(ContributorsSettingsActivity::class.java)
-        } else if (preference.key == "package_type") {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_package_type)
-                .setMessage(R.string.package_type_explainer)
-                .setPositiveButton(android.R.string.ok) { _, _ -> }
-                .show()
         } else if (preference.key == "open_source_licenses") {
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.settings_open_source_licenses)

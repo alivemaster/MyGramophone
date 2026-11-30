@@ -235,7 +235,6 @@
     <string name="settings_trim_lyrics_summary">歌詞行首或行尾的空格可能具有藝術效果，若不需要可開啟此開關自動移除。</string>
     <string name="failed_to_parse_lyric">無法解析歌詞</string>
     <string name="audio_not_initialized">音訊播放系統尚未初始化。試著播放些什麼吧！</string>
-    <string name="package_type_explainer">MyGramophone是開源的。因此，任何人都能自行打包安裝。為了方便區分安裝包的來源，MyGramophone提供了安裝包型別標識。\n最常見的型別是 Release（正式版），通常通過 F-Droid、Google Play、GitHub 或 IzzyOnDroid 獲取。\nCI（持續整合）型別是指 GitHub 上每次提交程式碼後自動生成的構建版本，該版本可能不穩定。\n至於其他型別，通常看名稱就能大概瞭解安裝包的來源。</string>
     <string name="what_were_you_doing">崩潰發生時，您正在使用MyGramophone做什麼？請儘可能詳細地提供詳細資訊，以便我更有效地修復問題。\n\n請注意，錯誤報告最好使用英語，但如果您使用其他語言提交錯誤報告，我會嘗試使用機器翻譯。</string>
     <string name="settings_lyrics_no_animation">停用動畫</string>
     <string name="settings_lyrics_no_animation_summary">停用所有歌詞行過渡動畫</string>

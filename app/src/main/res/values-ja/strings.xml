@@ -275,7 +275,6 @@
     <string name="send_email_manually">こちらにログを送信 nift4@posteo.net - メールアプリがありません</string>
     <string name="oh_no">オーノー！</string>
     <string name="send_email">メールを送信</string>
-    <string name="package_type_explainer">MyGramophone はオープンソースです。誰でも MyGramophone の APK を作成できます。APK の入手先を残すために MyGramophone はパッケージのタイプを提供しています。\n\n最も一般的なタイプは Release で F-Droid、Google Play、GitHub または IzzyOnDroid から取得されます。\nCI パッケージタイプは GitHub のすべてのコミットに対して作成される自動ビルドを指します。これらのビルドは不安定な場合があります。\nOther パッケージタイプの場合、名前から APK の入手先がわかるはずです。</string>
     <string name="failed_to_parse_lyric">歌詞の解析に失敗しました</string>
     <string name="mix_port_flag_gapless_offload">ギャップレスオフロード</string>
     <string name="mix_port_flag_sync">同期</string>
