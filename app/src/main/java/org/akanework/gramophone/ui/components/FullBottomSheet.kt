@@ -77,6 +77,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.Log
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionError
@@ -1493,6 +1494,14 @@ class FullBottomSheet
         }
         updateFavoriteAvailability(mediaMetadata, instance?.currentMediaItem?.mediaId)
         bottomSheetFavoriteButton.addOnCheckedChangeListener(this) // see onCheckedChanged
+    }
+
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        // pluginLike is an extra. MediaMetadata.equals skips extras, so writing it
+        // does not reach onMediaItemTransition or onMediaMetadataChanged. The
+        // replacement still changes the window uid, and this timeline has the item.
+        val item = instance?.currentMediaItem
+        updateFavoriteAvailability(item?.mediaMetadata, item?.mediaId)
     }
 
     /** A plugin track stays disabled until its source is known to export like or likeEpisode. */
