@@ -203,6 +203,35 @@ class PluginPagesTest {
     }
 
     @Test
+    fun trackUrlIsThePageAndBlankWhenThePluginGivesNone() {
+        val tracks = parseTracks(
+            JSONArray(
+                """[{"id":"t","name":"Song","url":"https://music.163.com/song?id=1"},{"id":"u","name":"Other","url":"  "}]""",
+            ),
+        )
+        assertEquals("https://music.163.com/song?id=1", tracks[0].url)
+        assertEquals("", tracks[1].url)
+    }
+
+    @Test
+    fun detailArgsMatchThePageThePlayerCoverOpens() {
+        val track = parseTracks(
+            JSONArray(
+                """[{"id":"1859","name":"Song","artists":[{"id":"1","name":"A"}],"album":{"id":"al","name":"Album","released":"2024"},"duration":180000,"imageUrl":"https://img/a","url":"https://music.example/song/1859"}]""",
+            ),
+        ).single()
+        val args = pluginDetailArgs("netease", track)
+        assertEquals(pluginMediaId("netease", "1859"), args.getString("Id"))
+        assertEquals("Song", args.getString(PLUGIN_DETAIL_TITLE))
+        assertEquals("A", args.getString(PLUGIN_DETAIL_ARTIST))
+        assertEquals("Album", args.getString(PLUGIN_DETAIL_ALBUM))
+        assertEquals("2024", args.getString(PLUGIN_DETAIL_RELEASED))
+        assertEquals("https://img/a", args.getString(PLUGIN_DETAIL_IMAGE))
+        assertEquals(180_000L, args.getLong(PLUGIN_DETAIL_DURATION))
+        assertEquals("https://music.example/song/1859", track.url)
+    }
+
+    @Test
     fun savedArgRoundTripsTheAlbumToolbar() {
         assertEquals(1, savedArg(true))
         assertEquals(0, savedArg(false))

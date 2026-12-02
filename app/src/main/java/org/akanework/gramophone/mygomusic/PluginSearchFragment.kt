@@ -442,11 +442,13 @@ class PluginSearchFragment : BaseFragment(true) {
             add = canAdd,
             remove = false,
             links = trackLinks(track, canArtist, canAlbum),
+            url = track.url,
             onPlayNext = { PluginPlayback.playNext(mainActivity, pluginId(), listOf(track)) },
             onQueue = { PluginPlayback.enqueue(mainActivity, pluginId(), listOf(track)) },
             onAdd = { addTrack(track) },
             onRemove = {},
             onLink = ::openLink,
+            onDetails = { mainActivity.openPluginTrackDetails(pluginId(), track) },
         )
     }
 

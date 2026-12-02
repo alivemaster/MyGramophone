@@ -16,4 +16,14 @@
         android:orderInCategory="200"
         android:title="@string/mygomusic_remove_from_playlist"
         android:visible="false" />
+    <item
+        android:id="@+id/details"
+        android:orderInCategory="900"
+        android:title="@string/details"
+        android:visible="false" />
+    <item
+        android:id="@+id/share"
+        android:orderInCategory="1000"
+        android:title="@string/share"
+        android:visible="false" />
 </menu>

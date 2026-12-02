@@ -52,6 +52,8 @@ internal data class PluginTrack(
     val credits: List<PluginPerson> = emptyList(),
     /** Album id. Empty when the source did not give this track an album page. */
     val albumId: String = "",
+    /** Page at the source, for sharing. Empty when the plugin did not give one. */
+    val url: String = "",
 )
 
 internal data class PluginCaps(
@@ -425,6 +427,7 @@ internal fun parseTracks(arr: JSONArray?): List<PluginTrack> {
                     obj.bool("unavailable"),
                     credits,
                     album?.str("id").orEmpty(),
+                    obj.str("url").trim(),
                 ),
             )
         }

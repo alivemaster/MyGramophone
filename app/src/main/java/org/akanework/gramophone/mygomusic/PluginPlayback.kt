@@ -47,6 +47,15 @@ internal const val PLUGIN_ARTIST_NAME = "pluginArtistName"
 /** Album opened from the song title on the player. */
 internal const val PLUGIN_ALBUM_ID = "pluginAlbumId"
 
+/** Fields for the detail page when the track is not in the queue. The cover click reads the queue instead. */
+internal const val PLUGIN_DETAIL_TITLE = "pluginDetailTitle"
+internal const val PLUGIN_DETAIL_ARTIST = "pluginDetailArtist"
+internal const val PLUGIN_DETAIL_ALBUM = "pluginDetailAlbum"
+internal const val PLUGIN_DETAIL_ALBUM_ARTIST = "pluginDetailAlbumArtist"
+internal const val PLUGIN_DETAIL_RELEASED = "pluginDetailReleased"
+internal const val PLUGIN_DETAIL_IMAGE = "pluginDetailImage"
+internal const val PLUGIN_DETAIL_DURATION = "pluginDetailDuration"
+
 internal const val PLAY_SCHEME = "mygramophone"
 
 internal fun pluginMediaId(pluginId: String, trackId: String): String {
@@ -63,6 +72,23 @@ internal fun parsePluginMediaId(mediaId: String): Pair<String, String>? {
     val trackId = Uri.decode(rest.substring(split + 1))
     if (!isPluginId(pluginId) || trackId.isEmpty()) return null
     return pluginId to trackId
+}
+
+/** Arguments for the same detail page the player cover opens. The fields are the ones the queue item carries. */
+internal fun pluginDetailArgs(pluginId: String, track: PluginTrack): Bundle {
+    val item = track.toMediaItem(pluginId)
+    val metadata = item.mediaMetadata
+    return Bundle().apply {
+        putString("Id", item.mediaId)
+        putString(PLUGIN_DETAIL_TITLE, metadata.title?.toString().orEmpty())
+        putString(PLUGIN_DETAIL_ARTIST, metadata.artist?.toString().orEmpty())
+        putString(PLUGIN_DETAIL_ALBUM, metadata.albumTitle?.toString().orEmpty())
+        putString(PLUGIN_DETAIL_ALBUM_ARTIST, metadata.albumArtist?.toString().orEmpty())
+        putString(PLUGIN_DETAIL_RELEASED, metadata.extras?.getString(PLUGIN_RELEASED).orEmpty())
+        metadata.artworkUri?.let { putString(PLUGIN_DETAIL_IMAGE, it.toString()) }
+        val duration = metadata.durationMs ?: 0
+        if (duration > 0) putLong(PLUGIN_DETAIL_DURATION, duration)
+    }
 }
 
 internal fun playUri(pluginId: String, trackId: String, unavailable: Boolean = false): Uri {

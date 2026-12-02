@@ -25,6 +25,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.app.ShareCompat
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
@@ -34,7 +35,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.akanework.gramophone.R
 import org.akanework.gramophone.logic.enableEdgeToEdgePaddingListener
+import org.akanework.gramophone.ui.MainActivity
 import org.akanework.gramophone.ui.fragments.BaseFragment
+import org.akanework.gramophone.ui.fragments.DetailDialogFragment
 import org.akanework.gramophone.ui.fragments.ViewPagerFragment
 
 /**
@@ -246,11 +249,13 @@ class PluginPlaylistFragment : BaseFragment(null) {
             add = pageAdd(),
             remove = false,
             links = trackLinks(track, pageArtist(), pageAlbum()),
+            url = track.url,
             onPlayNext = { PluginPlayback.playNext(mainActivity, pluginId(), listOf(track)) },
             onQueue = { PluginPlayback.enqueue(mainActivity, pluginId(), listOf(track)) },
             onAdd = { addTrack(track) },
             onRemove = {},
             onLink = ::openLink,
+            onDetails = { mainActivity.openPluginTrackDetails(pluginId(), track) },
         )
     }
 
@@ -549,20 +554,32 @@ class PluginPlaylistFragment : BaseFragment(null) {
     }
 }
 
+/** Same page the player cover opens for a plugin track. */
+internal fun MainActivity.openPluginTrackDetails(pluginId: String, track: PluginTrack) {
+    startFragment(DetailDialogFragment()) {
+        putAll(pluginDetailArgs(pluginId, track))
+    }
+}
+
 internal fun PopupMenu.showPluginTrackMenu(
     context: Context,
     add: Boolean,
     remove: Boolean,
     links: List<TrackLink> = emptyList(),
+    url: String = "",
     onPlayNext: () -> Unit,
     onQueue: () -> Unit,
     onAdd: () -> Unit,
     onRemove: () -> Unit,
     onLink: (TrackLink) -> Unit = {},
+    onDetails: () -> Unit = {},
 ) {
     inflate(R.menu.more_menu_less)
     menu.findItem(R.id.add_to_playlist).isVisible = add
     menu.findItem(R.id.mygomusic_remove).isVisible = remove
+    menu.findItem(R.id.details).isVisible = true
+    // No page url means this plugin did not give a link to share.
+    menu.findItem(R.id.share).isVisible = url.isNotBlank()
     // One item per artist who has a page, then the album. A credit with no id is only a name.
     links.forEachIndexed { index, link ->
         val label = context.getString(
@@ -590,6 +607,14 @@ internal fun PopupMenu.showPluginTrackMenu(
                 onRemove()
                 true
             }
+            item.itemId == R.id.details -> {
+                onDetails()
+                true
+            }
+            item.itemId == R.id.share -> {
+                context.shareTrackLink(url)
+                true
+            }
             linkIndex in links.indices -> {
                 onLink(links[linkIndex])
                 true
@@ -598,6 +623,19 @@ internal fun PopupMenu.showPluginTrackMenu(
         }
     }
     show()
+}
+
+/** The system share sheet, with the track's page instead of a file. */
+private fun Context.shareTrackLink(url: String) {
+    try {
+        ShareCompat.IntentBuilder(this)
+            .setType("text/plain")
+            .setText(url)
+            .setChooserTitle(getString(R.string.share))
+            .startChooser()
+    } catch (e: Exception) {
+        Toast.makeText(this, "Unable to share: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
 }
 
 private const val TRACK_LINK = 0x4D100000

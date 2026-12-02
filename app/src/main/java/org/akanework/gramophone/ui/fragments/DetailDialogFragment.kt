@@ -23,6 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -47,6 +48,13 @@ import org.akanework.gramophone.logic.toLocaleString
 import org.akanework.gramophone.logic.toMediaStoreId
 import org.akanework.gramophone.logic.ui.placeholderScaleToFit
 import org.akanework.gramophone.logic.utils.CalculationUtils.convertDurationToTimeStamp
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_ALBUM
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_ALBUM_ARTIST
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_ARTIST
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_DURATION
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_IMAGE
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_RELEASED
+import org.akanework.gramophone.mygomusic.PLUGIN_DETAIL_TITLE
 import org.akanework.gramophone.mygomusic.PLUGIN_RELEASED
 import org.akanework.gramophone.mygomusic.parsePluginMediaId
 import org.akanework.gramophone.mygomusic.pluginTitle
@@ -134,25 +142,42 @@ class DetailDialogFragment : BaseFragment(false) {
     }
 
     /**
-     * Plugin tracks are not in the local library. Show the fields the source
-     * put on the queue item, and the plugin name. File rows stay hidden.
+     * Plugin tracks are not in the local library. The player cover opens this
+     * page from the queue. A list item that is not queued carries the same
+     * fields in its arguments. File rows stay hidden.
      */
     private fun showPlugin(rootView: View, mediaId: String): Boolean {
-        val player = mainActivity.getPlayer() ?: return false
-        val item = queuedItem(player, mediaId) ?: return false
-        val metadata = item.mediaMetadata
-        rootView.findViewById<ImageView>(R.id.album_cover).load(metadata.artworkUri) {
+        val player = mainActivity.getPlayer()
+        val metadata = player?.let { queuedItem(it, mediaId) }?.mediaMetadata
+        val args = requireArguments()
+        if (metadata == null && !args.containsKey(PLUGIN_DETAIL_TITLE)) return false
+        val artwork = metadata?.artworkUri
+            ?: args.getString(PLUGIN_DETAIL_IMAGE)?.takeIf { it.isNotEmpty() }?.toUri()
+        rootView.findViewById<ImageView>(R.id.album_cover).load(artwork) {
             placeholderScaleToFit(R.drawable.ic_default_cover)
             crossfade(true)
             error(R.drawable.ic_default_cover)
         }
-        rootView.findViewById<TextView>(R.id.title).text =
-            metadata.title?.takeIf { it.isNotBlank() } ?: getString(R.string.unknown_title)
-        textRow(rootView, R.id.artist_box, R.id.artist, metadata.artist)
-        textRow(rootView, R.id.album_box, R.id.album, metadata.albumTitle)
-        textRow(rootView, R.id.album_artist_box, R.id.album_artist, metadata.albumArtist)
-        textRow(rootView, R.id.year_box, R.id.date, metadata.extras?.getString(PLUGIN_RELEASED))
-        val duration = playedDuration(player, mediaId) ?: metadata.durationMs?.takeIf { it > 0 }
+        rootView.findViewById<TextView>(R.id.title).text = metadata?.title?.takeIf { it.isNotBlank() }
+            ?: args.getString(PLUGIN_DETAIL_TITLE)?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.unknown_title)
+        textRow(rootView, R.id.artist_box, R.id.artist, metadata?.artist ?: args.getString(PLUGIN_DETAIL_ARTIST))
+        textRow(rootView, R.id.album_box, R.id.album, metadata?.albumTitle ?: args.getString(PLUGIN_DETAIL_ALBUM))
+        textRow(
+            rootView,
+            R.id.album_artist_box,
+            R.id.album_artist,
+            metadata?.albumArtist ?: args.getString(PLUGIN_DETAIL_ALBUM_ARTIST),
+        )
+        textRow(
+            rootView,
+            R.id.year_box,
+            R.id.date,
+            metadata?.extras?.getString(PLUGIN_RELEASED) ?: args.getString(PLUGIN_DETAIL_RELEASED),
+        )
+        val duration = player?.let { playedDuration(it, mediaId) }
+            ?: metadata?.durationMs?.takeIf { it > 0 }
+            ?: args.getLong(PLUGIN_DETAIL_DURATION).takeIf { it > 0 }
         textRow(
             rootView,
             R.id.duration_box,
