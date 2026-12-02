@@ -36,6 +36,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -649,7 +650,7 @@ fun BottomSheetActions(
                 }
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_unfold_double),
+                    imageVector = Icons.Outlined.MyLocation,
                     contentDescription = null,
                 )
                 Text(
