@@ -41,7 +41,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.appbar.AppBarLayout
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -198,35 +200,42 @@ internal fun pluginTextDialog(
 }
 
 /** Sign-in and setup open the plugin settings. Anything else is the plugin's message. */
-internal fun reportPluginCall(fragment: Fragment, pluginId: String, error: Exception) {
+internal fun reportPluginCall(activity: FragmentActivity, pluginId: String, error: Exception) {
     val call = error as? PluginCallException
     if (call != null && (call.code == "signIn" || call.code == "setup")) {
-        if (fragment.view != null) {
+        if (!activity.isFinishing) {
             showPluginAccountDialog(
-                fragment.requireActivity(),
+                activity,
                 pluginId,
                 PluginPage.Account(call.code, call.message?.trim().orEmpty()),
             )
         }
         return
     }
-    val text = error.message?.ifBlank { null } ?: fragment.getString(R.string.mygomusic_plugin_failed)
-    Toast.makeText(fragment.requireContext(), text, Toast.LENGTH_LONG).show()
+    val text = error.message?.ifBlank { null } ?: activity.getString(R.string.mygomusic_plugin_failed)
+    Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+}
+
+internal fun reportPluginCall(fragment: Fragment, pluginId: String, error: Exception) {
+    val call = error as? PluginCallException
+    if (call != null && (call.code == "signIn" || call.code == "setup") && fragment.view == null) return
+    reportPluginCall(fragment.requireActivity(), pluginId, error)
 }
 
 /**
  * Name field from the local playlist dialog. The hint stays on the plugin wording.
  */
-internal fun Fragment.pluginPlaylistNameDialog(
+internal fun pluginPlaylistNameDialog(
+    context: Context,
     title: Int,
     initial: String,
     positive: Int = android.R.string.ok,
     onOk: (String) -> Unit,
 ) {
     pluginTextDialog(
-        requireContext(),
-        title = getString(title),
-        hint = getString(R.string.mygomusic_playlist_name),
+        context,
+        title = context.getString(title),
+        hint = context.getString(R.string.mygomusic_playlist_name),
         initial = initial,
         positive = positive,
     ) { dialog, field, _ ->
@@ -239,51 +248,86 @@ internal fun Fragment.pluginPlaylistNameDialog(
     }
 }
 
+internal fun Fragment.pluginPlaylistNameDialog(
+    title: Int,
+    initial: String,
+    positive: Int = android.R.string.ok,
+    onOk: (String) -> Unit,
+) {
+    pluginPlaylistNameDialog(requireContext(), title, initial, positive, onOk)
+}
+
 /**
  * Asks for a name, creates the playlist, and adds [trackId] when the plugin returned an id.
  */
+internal fun createPluginPlaylist(
+    owner: LifecycleOwner,
+    context: Context,
+    pluginId: String,
+    library: PluginLibrary,
+    trackId: String?,
+    alive: () -> Boolean,
+    onError: (Exception) -> Unit,
+    onDone: (String) -> Unit,
+) {
+    pluginPlaylistNameDialog(context, R.string.mygomusic_new_playlist, "", R.string.mygomusic_create) { name ->
+        owner.lifecycleScope.launch {
+            try {
+                val id = library.create(pluginId, name)
+                if (!trackId.isNullOrEmpty() && id.isNotEmpty()) {
+                    library.addTracks(pluginId, id, listOf(trackId))
+                }
+                if (alive()) onDone(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (alive()) onError(e)
+            }
+        }
+    }
+}
+
 internal fun Fragment.createPluginPlaylist(
     pluginId: String,
     library: PluginLibrary,
     trackId: String? = null,
     onDone: (String) -> Unit,
 ) {
-    pluginPlaylistNameDialog(R.string.mygomusic_new_playlist, "", R.string.mygomusic_create) { name ->
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val id = library.create(pluginId, name)
-                if (!trackId.isNullOrEmpty() && id.isNotEmpty()) {
-                    library.addTracks(pluginId, id, listOf(trackId))
-                }
-                if (view != null) onDone(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (view != null) reportPluginCall(this@createPluginPlaylist, pluginId, e)
-            }
-        }
-    }
+    createPluginPlaylist(
+        viewLifecycleOwner,
+        requireContext(),
+        pluginId,
+        library,
+        trackId,
+        alive = { view != null },
+        onError = { reportPluginCall(this, pluginId, it) },
+        onDone = onDone,
+    )
 }
 
 /**
  * Same list dialog as adding a song to a local playlist: title, playlist icon, names, and cancel.
  * The last row creates a playlist, and only when the plugin exports `createPlaylist`, same as the plus.
  */
-internal fun Fragment.choosePluginPlaylist(
+internal fun choosePluginPlaylist(
+    owner: LifecycleOwner,
+    context: Context,
     pluginId: String,
     library: PluginLibrary,
+    alive: () -> Boolean,
+    onError: (Exception) -> Unit,
     busy: (Boolean) -> Unit,
     onNew: () -> Unit,
     onId: (String) -> Unit,
 ) {
-    viewLifecycleOwner.lifecycleScope.launch {
+    owner.lifecycleScope.launch {
         busy(true)
         try {
             val picker = library.writablePlaylists(pluginId)
-            if (view == null) return@launch
+            if (!alive()) return@launch
             val items = picker.choices.map { it.name }.toMutableList()
-            if (picker.create) items += getString(R.string.mygomusic_new_playlist_item)
-            MaterialAlertDialogBuilder(requireContext())
+            if (picker.create) items += context.getString(R.string.mygomusic_new_playlist_item)
+            MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.mygomusic_add_to_playlist)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setItems(items.toTypedArray()) { _, which ->
@@ -295,9 +339,88 @@ internal fun Fragment.choosePluginPlaylist(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (view != null) reportPluginCall(this@choosePluginPlaylist, pluginId, e)
+            if (alive()) onError(e)
         } finally {
-            if (view != null) busy(false)
+            if (alive()) busy(false)
+        }
+    }
+}
+
+internal fun Fragment.choosePluginPlaylist(
+    pluginId: String,
+    library: PluginLibrary,
+    busy: (Boolean) -> Unit,
+    onNew: () -> Unit,
+    onId: (String) -> Unit,
+) {
+    choosePluginPlaylist(
+        viewLifecycleOwner,
+        requireContext(),
+        pluginId,
+        library,
+        alive = { view != null },
+        onError = { reportPluginCall(this, pluginId, it) },
+        busy = busy,
+        onNew = onNew,
+        onId = onId,
+    )
+}
+
+/** Player heart long-press. The track-row dialog, and only when `addToPlaylist` is exported. */
+internal fun FragmentActivity.addPluginTrackToPlaylist(
+    pluginId: String,
+    trackId: String,
+    alive: () -> Boolean,
+) {
+    val library = PluginLibrary(this)
+    lifecycleScope.launch {
+        val names = try {
+            withContext(Dispatchers.Default) {
+                PluginLikes.exports(this@addPluginTrackToPlaylist, pluginId)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (alive()) reportPluginCall(this@addPluginTrackToPlaylist, pluginId, e)
+            return@launch
+        }
+        if (!alive() || "addToPlaylist" !in names) return@launch
+        choosePluginPlaylist(
+            this@addPluginTrackToPlaylist,
+            this@addPluginTrackToPlaylist,
+            pluginId,
+            library,
+            alive,
+            { reportPluginCall(this@addPluginTrackToPlaylist, pluginId, it) },
+            {},
+            {
+                createPluginPlaylist(
+                    this@addPluginTrackToPlaylist,
+                    this@addPluginTrackToPlaylist,
+                    pluginId,
+                    library,
+                    trackId,
+                    alive,
+                    { reportPluginCall(this@addPluginTrackToPlaylist, pluginId, it) },
+                ) { id ->
+                    if (id.isNotEmpty() && alive()) {
+                        Toast.makeText(this@addPluginTrackToPlaylist, R.string.mygomusic_added, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+        ) { id ->
+            lifecycleScope.launch {
+                try {
+                    library.addTracks(pluginId, id, listOf(trackId))
+                    if (alive()) {
+                        Toast.makeText(this@addPluginTrackToPlaylist, R.string.mygomusic_added, Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (alive()) reportPluginCall(this@addPluginTrackToPlaylist, pluginId, e)
+                }
+            }
         }
     }
 }

@@ -135,6 +135,7 @@ import org.akanework.gramophone.logic.utils.CalculationUtils
 import org.akanework.gramophone.logic.utils.ColorUtils
 import org.akanework.gramophone.logic.utils.Flags
 import org.akanework.gramophone.mygomusic.PLUGIN_ALBUM_ID
+import org.akanework.gramophone.mygomusic.addPluginTrackToPlaylist
 import org.akanework.gramophone.mygomusic.PLUGIN_ARTIST_ID
 import org.akanework.gramophone.mygomusic.PLUGIN_ARTIST_NAME
 import org.akanework.gramophone.mygomusic.PLUGIN_LIKE
@@ -278,6 +279,7 @@ class FullBottomSheet
     private val bottomSheetTimerButton: MaterialButton
     private val bottomSheetPlaybackSpeedButton: MaterialButton
     private val bottomSheetFavoriteButton: MaterialButton
+    private var favoriteAddsOnLongPress: Boolean? = null
     val bottomSheetLyricButton: MaterialButton
     private val bottomSheetFullSeekBar: SeekBar
     private val bottomSheetFullSlider: Slider
@@ -625,6 +627,7 @@ class FullBottomSheet
             onMediaMetadataChanged(instance?.mediaMetadata ?: MediaMetadata.EMPTY)
             firstTime = false
         }
+        syncFavoriteLongPress()
     }
 
     override fun onAttachedToWindow() {
@@ -1513,6 +1516,41 @@ class FullBottomSheet
             )
         bottomSheetFavoriteButton.isEnabled = canLike
         bottomSheetFavoriteButton.alpha = if (canLike) 1f else 0.38f
+        syncFavoriteLongPress()
+    }
+
+    /**
+     * Enabled long-press opens add-to-playlist and consumes the click, so the
+     * tooltip stays hidden. Disabled keeps the platform long-press: one haptic
+     * and the tooltip. A leftover listener would swallow that.
+     */
+    private fun syncFavoriteLongPress() {
+        val enabled = bottomSheetFavoriteButton.isEnabled
+        if (favoriteAddsOnLongPress == enabled) return
+        favoriteAddsOnLongPress = enabled
+        if (enabled) {
+            bottomSheetFavoriteButton.setOnLongClickListener {
+                addPlayingTrackToPlaylist()
+                true
+            }
+            return
+        }
+        bottomSheetFavoriteButton.setOnLongClickListener(null)
+        bottomSheetFavoriteButton.isLongClickable = false
+        TooltipCompat.setTooltipText(
+            bottomSheetFavoriteButton,
+            context.getString(R.string.playlist_favourite),
+        )
+    }
+
+    private fun addPlayingTrackToPlaylist() {
+        val item = instance?.currentMediaItem ?: return
+        val plugin = parsePluginMediaId(item.mediaId)
+        if (plugin == null) {
+            activity.addToPlaylistDialog(item)
+        } else {
+            activity.addPluginTrackToPlaylist(plugin.first, plugin.second) { isAttachedToWindow }
+        }
     }
 
     private fun updateDuration() {
