@@ -50,6 +50,8 @@ abstract class EditSongAdapter(
     private val context: Context,
     private val showDuration: Boolean,
     private val disableDrag: MutableStateFlow<Boolean>? = null,
+    private val showDragHandle: Boolean = true,
+    private val allowRemove: Boolean = true,
 ) : MyRecyclerView.Adapter<EditSongAdapter.ViewHolder>() {
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -59,6 +61,8 @@ abstract class EditSongAdapter(
             LayoutInflater
                 .from(parent.context)
                 .inflate(R.layout.adapter_list_card, parent, false) as ConstraintLayout,
+            showDragHandle,
+            allowRemove,
         )
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -69,12 +73,8 @@ abstract class EditSongAdapter(
             item.mediaMetadata.durationMs?.convertDurationToTimeStamp(),
             item.mediaMetadata.artist ?: context.getString(R.string.unknown_artist)
         ) else item.mediaMetadata.artist ?: context.getString(R.string.unknown_artist)
-        holder.songCover.load(item.mediaMetadata.artworkUri) {
-            placeholderScaleToFit(getCoverFallback(position))
-            crossfade(true)
-            error(getCoverFallback(position))
-        }
-        holder.closeButton.setOnClickListener { v ->
+        loadCover(holder.songCover, item, position, getCoverFallback(position))
+        if (allowRemove) holder.closeButton.setOnClickListener { v ->
             ViewCompat.performHapticFeedback(v, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
             val pos = holder.bindingAdapterPosition
             if (pos != RecyclerView.NO_POSITION) { // if -1, user clicked remove twice on same item
@@ -90,7 +90,7 @@ abstract class EditSongAdapter(
         }
         @SuppressLint("ClickableViewAccessibility")
         holder.dragHandle.setOnTouchListener { _, ev ->
-            if (ev.action == MotionEvent.ACTION_DOWN)
+            if (showDragHandle && disableDrag?.value != true && ev.action == MotionEvent.ACTION_DOWN)
                 startDrag(holder)
             false
         }
@@ -111,6 +111,14 @@ abstract class EditSongAdapter(
     protected open fun getCoverFallback(pos: Int): Int {
         return R.drawable.ic_default_cover
     }
+
+    protected open fun loadCover(cover: ImageView, item: MediaItem, position: Int, placeholder: Int) {
+        cover.load(item.mediaMetadata.artworkUri) {
+            placeholderScaleToFit(placeholder)
+            crossfade(true)
+            error(placeholder)
+        }
+    }
     abstract fun onRowMoved(from: Int, to: Int) // must call notifyItemMoved() if actually moving
     abstract fun removeItem(pos: Int) // must call notifyItemRemoved() if actually removing
 
@@ -120,11 +128,11 @@ abstract class EditSongAdapter(
             ItemTouchHelper.START or ItemTouchHelper.END
         ) {
         override fun isLongPressDragEnabled(): Boolean {
-            return disableDrag?.value != true
+            return showDragHandle && disableDrag?.value != true
         }
 
         override fun isItemViewSwipeEnabled(): Boolean {
-            return disableDrag?.value != true
+            return allowRemove && disableDrag?.value != true
         }
 
         override fun onMove(
@@ -151,6 +159,8 @@ abstract class EditSongAdapter(
 
     class ViewHolder(
         view: ConstraintLayout,
+        showDragHandle: Boolean,
+        allowRemove: Boolean,
     ) : RecyclerView.ViewHolder(view) {
         val songName: TextView = view.findViewById(R.id.title)
         val songArtist: TextView = view.findViewById(R.id.artist)
@@ -182,7 +192,9 @@ abstract class EditSongAdapter(
                     startToStart = ConstraintLayout.LayoutParams.UNSET
                     startToEnd = R.id.dragHandle
                 }
+            if (!showDragHandle) dragHandle.visibility = View.GONE
             closeButton.setIconResource(R.drawable.outline_close_24)
+            if (!allowRemove) closeButton.visibility = View.GONE
             TooltipCompat.setTooltipText(
                 closeButton,
                 closeButton.context.getString(R.string.remove)

@@ -54,6 +54,13 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
     private lateinit var scaffold: PluginScaffold
     private lateinit var rows: PluginRowsAdapter
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        parentFragmentManager.setFragmentResultListener(PluginPlaylistEditFragment.RESULT, this) { _, bundle ->
+            if (bundle.getString(ARG_ID) == arguments?.getString(ARG_ID)) load(force = true)
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -85,9 +92,17 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
         }
         scaffold.toolbar?.inflateMenu(R.menu.mygomusic_page_menu)
         scaffold.toolbar?.setOnMenuItemClickListener { item ->
-            if (item.itemId != R.id.mygomusic_save) return@setOnMenuItemClickListener false
-            toggleSaved()
-            true
+            when (item.itemId) {
+                R.id.mygomusic_save -> {
+                    toggleSaved()
+                    true
+                }
+                R.id.edit -> {
+                    openEdit()
+                    true
+                }
+                else -> false
+            }
         }
         scaffold.refresh.setOnRefreshListener { load(force = true) }
         canAdd = requireArguments().getBoolean(ARG_ADD)
@@ -168,6 +183,27 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
         item.isVisible = kind() == KIND_ALBUM && state != null
         item.isEnabled = !saving
         if (state != null) item.setTitle(if (state) R.string.mygomusic_unsave else R.string.mygomusic_save)
+        applyEdit()
+    }
+
+    private fun applyEdit() {
+        val item = scaffold.toolbar?.menu?.findItem(R.id.edit) ?: return
+        // Own, unfixed playlist only. Albums, saved lists, and other people's lists never set these.
+        item.isVisible = kind() == KIND_PLAYLIST && (canRemove || canMove)
+    }
+
+    private fun openEdit() {
+        val list = tracks ?: return
+        if (kind() != KIND_PLAYLIST || idArg().isEmpty() || (!canRemove && !canMove)) return
+        val token = cache.putTracks(list)
+        mainActivity.startFragment(PluginPlaylistEditFragment()) {
+            putString(ARG_PLUGIN, pluginId())
+            putString(ARG_ID, idArg())
+            putString(ARG_TITLE, scaffold.collapsing?.title?.toString() ?: titleArg())
+            putInt(ARG_TOKEN, token)
+            putBoolean(ARG_REMOVE, canRemove)
+            putBoolean(ARG_MOVE, canMove)
+        }
     }
 
     private fun addTrack(track: PluginTrack) {
