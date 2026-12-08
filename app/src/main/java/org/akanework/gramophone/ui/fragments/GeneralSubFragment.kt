@@ -80,6 +80,7 @@ class GeneralSubFragment : BaseFragment(true) {
 
         val title: Flow<String>
         var rawOrderExposed: Sorter.Type? = null
+        var editablePlaylistId: Long? = null
 
         when (itemType) {
             R.id.album -> {
@@ -141,6 +142,7 @@ class GeneralSubFragment : BaseFragment(true) {
                 itemList = item.map { it?.songList }
                 rawOrderExposed = Sorter.Type.NaturalOrder
                 if (clazz == Playlist::class.java.name) {
+                    editablePlaylistId = id
                     topAppBar.inflateMenu(R.menu.playlist_subfragment_menu)
                     topAppBar.setOnMenuItemClickListener {
                         when (it.itemId) {
@@ -177,7 +179,8 @@ class GeneralSubFragment : BaseFragment(true) {
                 sharedTitle,
                 itemList,
                 rawOrderExposed = rawOrderExposed,
-                isSubFragment = itemType
+                isSubFragment = itemType,
+                playlistId = editablePlaylistId,
             )
 
         recyclerView.enableEdgeToEdgePaddingListener()

@@ -28,6 +28,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -201,16 +202,23 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
     private fun removeTrack(track: PluginTrack) {
         val id = idArg()
         if (kind() != KIND_PLAYLIST || id.isEmpty()) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                library.removeTracks(pluginId(), id, listOf(track.id))
-                load(force = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                reportPluginCall(this@PluginPlaylistDetailFragment, pluginId(), e)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.remove_from_playlist)
+            .setMessage(getString(R.string.remove_really, track.name))
+            .setPositiveButton(R.string.remove) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        library.removeTracks(pluginId(), id, listOf(track.id))
+                        load(force = true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        reportPluginCall(this@PluginPlaylistDetailFragment, pluginId(), e)
+                    }
+                }
             }
-        }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> }
+            .show()
     }
 
     private fun onTracksMoved(from: Int, to: Int) {

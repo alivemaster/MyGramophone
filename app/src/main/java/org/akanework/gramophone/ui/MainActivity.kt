@@ -136,8 +136,10 @@ class MainActivity : BaseActivity() {
         private set
     private lateinit var intentSenderDelete: ActivityResultLauncher<IntentSenderRequest>
     private lateinit var addToPlaylistIntentSender: ActivityResultLauncher<IntentSenderRequest>
+    private lateinit var removeFromPlaylistIntentSender: ActivityResultLauncher<IntentSenderRequest>
     private lateinit var markIsFavoriteStatusIntentSender: ActivityResultLauncher<IntentSenderRequest>
     private var pendingPlaylistRequest: Bundle? = null
+    private var pendingRemoveFromPlaylistRequest: Bundle? = null
     private var pendingDeleteRequest: Bundle? = null
     private var pendingMarkIsFavoriteRequest: Bundle? = null
 
@@ -168,6 +170,9 @@ class MainActivity : BaseActivity() {
         if (savedInstanceState?.containsKey("AddToPlaylistPendingRequest") == true) {
             pendingPlaylistRequest = savedInstanceState.getBundle("AddToPlaylistPendingRequest")
         }
+        if (savedInstanceState?.containsKey("RemoveFromPlaylistPendingRequest") == true) {
+            pendingRemoveFromPlaylistRequest = savedInstanceState.getBundle("RemoveFromPlaylistPendingRequest")
+        }
         if (savedInstanceState?.containsKey("DeletePendingRequest") == true) {
             pendingDeleteRequest = savedInstanceState.getBundle("DeletePendingRequest")
         }
@@ -190,6 +195,15 @@ class MainActivity : BaseActivity() {
                 pendingPlaylistRequest = null
                 CoroutineScope(Dispatchers.Default).launch {
                     doAddToPlaylist(it.resultCode, req)
+                }
+            }
+        removeFromPlaylistIntentSender =
+            registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+                val req = pendingRemoveFromPlaylistRequest
+                    ?: throw IllegalStateException("pending playlist remove request is null")
+                pendingRemoveFromPlaylistRequest = null
+                CoroutineScope(Dispatchers.Default).launch {
+                    doRemoveFromPlaylist(it.resultCode, req)
                 }
             }
         markIsFavoriteStatusIntentSender =
@@ -358,6 +372,32 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    fun removeFromPlaylist(playlistId: Long, mediaId: String, occurrence: Int) {
+        val uri = ContentUris.withAppendedId(
+            @Suppress("deprecation") MediaStore.Audio.Playlists.EXTERNAL_CONTENT_URI,
+            playlistId
+        )
+        val data = Bundle().apply {
+            putParcelable("Uri", uri)
+            putString("MediaId", mediaId)
+            putInt("Occurrence", occurrence)
+        }
+        CoroutineScope(Dispatchers.Default).launch {
+            val token = MediaStoreCompat.needRequestBytesWrite(this@MainActivity, uri)
+            if (token != null) {
+                pendingRemoveFromPlaylistRequest = data
+                val pendingIntent = MediaStoreCompat.createWriteRequest(
+                    this@MainActivity, listOf(token)
+                )
+                removeFromPlaylistIntentSender.launch(
+                    IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                )
+            } else {
+                doRemoveFromPlaylist(RESULT_OK, data)
+            }
+        }
+    }
+
     fun markIsFavoriteStatus(songs: List<Entry>, favorite: Boolean) {
         CoroutineScope(Dispatchers.Default).launch {
             val uri = gramophoneApplication.reader.playlistListFlow.map { it.find { p -> p is
@@ -493,10 +533,63 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private suspend fun doRemoveFromPlaylist(resultCode: Int, data: Bundle) {
+        if (resultCode != RESULT_OK) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.edit_playlist_failed, "$resultCode"),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            return
+        }
+        val uri = BundleCompat.getParcelable(data, "Uri", Uri::class.java)!!
+        val mediaId = data.getString("MediaId")!!
+        val occurrence = data.getInt("Occurrence")
+        try {
+            val readback = ItemManipulator.readbackPlaylist(this, uri)
+            val pathMap = reader.pathMapFlow.first()
+            var seen = 0
+            var removed = false
+            val kept = ArrayList<Entry>(readback.entries.size)
+            // The screen list drops entries the library cannot resolve, so this count
+            // is only over ones that still resolve. The others stay in the file.
+            for (entry in readback.entries) {
+                val resolved = entry.resolveMediaItem(pathMap)
+                if (!removed && resolved != null && resolved.mediaId == mediaId) {
+                    if (seen == occurrence) {
+                        removed = true
+                        continue
+                    }
+                    seen++
+                }
+                kept.add(entry)
+            }
+            if (!removed) throw IllegalStateException("song not in playlist")
+            ItemManipulator.setPlaylistContent(this, uri, readback.copy(entries = kept), false)
+        } catch (e: Exception) {
+            Log.e("MainActivity", Log.getThrowableString(e)!!)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(
+                        R.string.edit_playlist_failed,
+                        e.javaClass.name + ": " + e.message
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (pendingPlaylistRequest != null) {
             outState.putBundle("AddToPlaylistPendingRequest", pendingPlaylistRequest)
+        }
+        if (pendingRemoveFromPlaylistRequest != null) {
+            outState.putBundle("RemoveFromPlaylistPendingRequest", pendingRemoveFromPlaylistRequest)
         }
         if (pendingDeleteRequest != null) {
             outState.putBundle("DeletePendingRequest", pendingDeleteRequest)

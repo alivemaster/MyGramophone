@@ -72,7 +72,8 @@ class SongAdapter(
     allowDiffUtils: Boolean = false,
     rawOrderExposed: Sorter.Type? = if (isSubFragment == null) Sorter.Type.ByTitleAscending else null,
     val folder: Boolean = false,
-    fallbackContext: AppCompatActivity? = null
+    fallbackContext: AppCompatActivity? = null,
+    private val playlistId: Long? = null,
 ) : BaseAdapter<MediaItem>
     (
     fragment,
@@ -101,6 +102,7 @@ class SongAdapter(
     fun getActivity() = mainActivity
 
     private var showFileNames = false
+    private var menuRow = -1
     private var idToPosMap: HashMap<String, List<Int?>>? = null
     private var currentMediaItem: String? = null
         set(value) {
@@ -236,8 +238,27 @@ class SongAdapter(
         }
     }
 
+    private fun bindPlaylistMenu(holder: ViewHolder) {
+        val open = View.OnClickListener { anchor ->
+            val pos = holder.bindingAdapterPosition
+            val current = list?.second?.getOrNull(pos) ?: return@OnClickListener
+            menuRow = pos
+            val popupMenu = PopupMenu(anchor.context, anchor)
+            onMenu(current, popupMenu)
+            popupMenu.show()
+        }
+        holder.moreButton?.setOnClickListener(open)
+        if (layoutType == LayoutType.GRID || layoutType == LayoutType.COMPACT_GRID) {
+            holder.itemView.setOnLongClickListener {
+                open.onClick(it)
+                true
+            }
+        }
+    }
+
     override fun onMenu(item: MediaItem, popupMenu: PopupMenu) {
         popupMenu.inflate(R.menu.more_menu)
+        popupMenu.menu.findItem(R.id.remove_from_playlist).isVisible = playlistId != null
 
         popupMenu.setOnMenuItemClickListener { it1 ->
             when (it1.itemId) {
@@ -336,6 +357,33 @@ class SongAdapter(
                     true
                 }
 
+                R.id.remove_from_playlist -> {
+                    val id = playlistId ?: return@setOnMenuItemClickListener true
+                    val occurrence = fileOccurrence(menuRow, item)
+                    if (occurrence == null) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.edit_playlist_failed, "song not in playlist"),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        return@setOnMenuItemClickListener true
+                    }
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(R.string.remove_from_playlist)
+                        .setMessage(
+                            context.getString(
+                                R.string.remove_really,
+                                item.mediaMetadata.title
+                            )
+                        )
+                        .setPositiveButton(R.string.remove) { _, _ ->
+                            mainActivity.removeFromPlaylist(id, item.mediaId, occurrence)
+                        }
+                        .setNegativeButton(android.R.string.cancel) { _, _ -> }
+                        .show()
+                    true
+                }
+
                 else -> false
             }
         }
@@ -357,6 +405,7 @@ class SongAdapter(
             }
         } else {
             super.onBindViewHolder(holder, position, payloads)
+            if (playlistId != null) bindPlaylistMenu(holder)
             if (currentMediaItem == null || getSongList()[position].mediaId != currentMediaItem)
                 return
         }
@@ -445,4 +494,37 @@ class SongAdapter(
             return item.mediaMetadata.modifiedDate ?: -1
         }
     }
+
+    private fun fileOccurrence(position: Int, item: MediaItem): Int? {
+        val rows = list ?: return null
+        val shown = rows.second
+        if (shown.getOrNull(position)?.mediaId != item.mediaId) return null
+        return playlistFileOccurrence(
+            rows.first.map { it.mediaId },
+            shown.map { it.mediaId },
+            position,
+            sortType.value == Sorter.Type.NaturalOrderDescending,
+        )
+    }
+}
+
+/**
+ * Which copy in file order to remove.
+ * [sourceIds] is the playlist order of songs the library could resolve. [shownIds] is that
+ * list after the current sort. The same id can appear more than once. A stable sort keeps
+ * those copies in file order. Natural-order descending is the sort that reverses the list.
+ */
+internal fun playlistFileOccurrence(
+    sourceIds: List<String>,
+    shownIds: List<String>,
+    position: Int,
+    reversed: Boolean,
+): Int? {
+    if (position !in shownIds.indices) return null
+    val id = shownIds[position]
+    val before = shownIds.subList(0, position).count { it == id }
+    val total = sourceIds.count { it == id }
+    if (total == 0) return null
+    val index = if (reversed) total - 1 - before else before
+    return index.takeIf { it in 0 until total }
 }

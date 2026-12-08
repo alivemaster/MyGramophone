@@ -223,7 +223,7 @@ internal fun reportPluginCall(fragment: Fragment, pluginId: String, error: Excep
 }
 
 /**
- * Name field from the local playlist dialog. The hint stays on the plugin wording.
+ * Name field from the local playlist dialog.
  */
 internal fun pluginPlaylistNameDialog(
     context: Context,
@@ -235,7 +235,7 @@ internal fun pluginPlaylistNameDialog(
     pluginTextDialog(
         context,
         title = context.getString(title),
-        hint = context.getString(R.string.mygomusic_playlist_name),
+        hint = context.getString(R.string.playlist_name),
         initial = initial,
         positive = positive,
     ) { dialog, field, _ ->
@@ -270,7 +270,7 @@ internal fun createPluginPlaylist(
     onError: (Exception) -> Unit,
     onDone: (String) -> Unit,
 ) {
-    pluginPlaylistNameDialog(context, R.string.mygomusic_new_playlist, "", R.string.mygomusic_create) { name ->
+    pluginPlaylistNameDialog(context, R.string.create_playlist, "", R.string.mygomusic_create) { name ->
         owner.lifecycleScope.launch {
             try {
                 val id = library.create(pluginId, name)
@@ -326,9 +326,9 @@ internal fun choosePluginPlaylist(
             val picker = library.writablePlaylists(pluginId)
             if (!alive()) return@launch
             val items = picker.choices.map { it.name }.toMutableList()
-            if (picker.create) items += context.getString(R.string.mygomusic_new_playlist_item)
+            if (picker.create) items += context.getString(R.string.create_playlist)
             MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.mygomusic_add_to_playlist)
+                .setTitle(R.string.add_to_playlist)
                 .setIcon(R.drawable.ic_playlist_play)
                 .setItems(items.toTypedArray()) { _, which ->
                     if (picker.create && which == picker.choices.size) onNew()

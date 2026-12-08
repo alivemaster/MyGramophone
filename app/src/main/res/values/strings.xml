@@ -370,14 +370,6 @@
     <string name="mygomusic_play_failed">Couldn\'t play this song</string>
     <string name="mygomusic_unsave">Remove from Saved</string>
     <string name="mygomusic_save">Save</string>
-    <!-- Dialog title when choosing which plugin playlist receives this track. -->
-    <string name="mygomusic_add_to_playlist">Add to Playlist</string>
-    <!-- Track overflow menu. Opens that dialog. -->
-    <string name="mygomusic_add_to_playlist_menu">Add to Playlist…</string>
-    <string name="mygomusic_remove_from_playlist">Remove from Playlist</string>
-    <string name="mygomusic_new_playlist">New Playlist</string>
-    <string name="mygomusic_new_playlist_item">New Playlist…</string>
-    <string name="mygomusic_playlist_name">Playlist Name</string>
     <string name="mygomusic_create">Create</string>
     <string name="mygomusic_added">Added to the playlist</string>
     <string name="mygomusic_home">Home</string>
@@ -566,6 +558,8 @@
     <string name="delete">Delete</string>
     <!-- Dialog text to confirm user wants to delete a specific song or playlist with user defined name -->
     <string name="delete_really">Do you really want to delete \"%s\"? This action cannot be undone.</string>
+    <!-- Dialog text to confirm removing one song from a playlist. %s is the song title. -->
+    <string name="remove_really">Do you really want to remove \"%s\"? This action cannot be undone.</string>
     <!-- Dialog text to confirm user wants to delete all songs by an artist -->
     <string name="delete_really_artist">Do you really want to delete all songs by \"%s\"? This action cannot be undone.</string>
     <!-- Used in dialog as positive action -->
@@ -1224,6 +1218,10 @@
     <string name="edit_favorites_failed">Editing favorites failed: %s</string>
     <!-- Context menu item to add song to playlist -->
     <string name="add_to_playlist">Add to playlist</string>
+    <!-- Dialog title when removing one song from the open playlist. -->
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <!-- Track overflow menu. Opens that dialog. -->
+    <string name="remove_from_playlist_menu">Remove from playlist…</string>
     <!-- Error if no internet browser is installed but user clicks a link -->
     <string name="no_app_found">No app found that can do this</string>
     <!-- Shown below this fork's maintainer in about screen -->

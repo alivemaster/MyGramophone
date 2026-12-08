@@ -159,8 +159,8 @@
     <string name="mygomusic_plugin_error_rate">GitHub 要求稍后再试</string>
     <string name="mygomusic_plugin_error_github">连不上 GitHub</string>
     <string name="mygomusic_plugin_version_unknown">未知版本</string>
-    <string name="mygomusic_my_playlists">我的歌单</string>
-    <string name="mygomusic_saved_playlists">收藏的歌单</string>
+    <string name="mygomusic_my_playlists">我的播放列表</string>
+    <string name="mygomusic_saved_playlists">收藏的播放列表</string>
     <string name="mygomusic_empty">没有可列出的内容</string>
     <string name="mygomusic_stream_only">本应用只播放 stream 插件。</string>
     <string name="mygomusic_open_settings">插件设置</string>
@@ -178,14 +178,8 @@
     <string name="mygomusic_play_failed">无法播放这首歌</string>
     <string name="mygomusic_unsave">取消收藏</string>
     <string name="mygomusic_save">收藏</string>
-    <string name="mygomusic_add_to_playlist">添加到歌单</string>
-    <string name="mygomusic_add_to_playlist_menu">添加到歌单…</string>
-    <string name="mygomusic_remove_from_playlist">从歌单中移除</string>
-    <string name="mygomusic_new_playlist">新建歌单</string>
-    <string name="mygomusic_new_playlist_item">新建歌单…</string>
-    <string name="mygomusic_playlist_name">歌单名称</string>
     <string name="mygomusic_create">创建</string>
-    <string name="mygomusic_added">已添加到歌单</string>
+    <string name="mygomusic_added">已添加到播放列表</string>
     <string name="mygomusic_home">首页</string>
     <string name="mygomusic_liked">我喜欢</string>
     <string name="mygomusic_saved_albums">收藏的专辑</string>
@@ -274,6 +268,7 @@
     <string name="sort_by_file_path">文件路径</string>
     <string name="sort_by_album_artist">专辑艺术家 -&gt; 标题</string>
     <string name="delete_really">确定要删除“%s”吗？此操作无法撤销。</string>
+    <string name="remove_really">确定要移除“%s”吗？此操作无法撤销。</string>
     <string name="settings_contributors_click">%s（点击查看更多！）</string>
     <string name="spk_channel_out_9point1point6">9.1.6 声道</string>
     <string name="spk_channel_out_front_left">前置左声道</string>
@@ -436,6 +431,8 @@
     <string name="rename_playlist">重命名播放列表</string>
     <string name="edit_playlist_failed">编辑播放列表失败：%s</string>
     <string name="add_to_playlist">添加到播放列表</string>
+    <string name="remove_from_playlist">从播放列表移除</string>
+    <string name="remove_from_playlist_menu">从播放列表移除…</string>
     <string name="still_refreshing">正在刷新，第 %1$d 步，共 %2$d 步：%3$s</string>
     <string name="home_menu_quick_refresh">快速刷新</string>
     <string name="add_to_queue">添加到队列</string>

@@ -25,7 +25,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.updateLayoutParams
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.media3.common.MediaItem
@@ -402,11 +401,6 @@ internal class PluginRowsAdapter(
         holder.shuffleAll.visibility = if (songs) View.VISIBLE else View.GONE
         holder.sort.visibility = View.GONE
         holder.create.visibility = if (decor.create) View.VISIBLE else View.GONE
-        if (decor.create) {
-            val label = context.getString(R.string.mygomusic_new_playlist)
-            holder.create.contentDescription = label
-            TooltipCompat.setTooltipText(holder.create, label)
-        }
         holder.jumpUp.visibility = View.GONE
         holder.jumpDown.visibility = View.GONE
         val plural = when {

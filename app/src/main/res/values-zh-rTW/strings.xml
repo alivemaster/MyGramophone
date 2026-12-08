@@ -176,6 +176,7 @@
     <string name="sort_by_file_path">檔案路徑</string>
     <string name="sort_by_album_artist">專輯藝術家 -&gt; 標題</string>
     <string name="delete_really">確定要刪除“%s”嗎？此操作無法撤銷。</string>
+    <string name="remove_really">確定要移除“%s”嗎？此操作無法撤銷。</string>
     <string name="settings_contributors_click">%s（點選檢視更多！）</string>
     <string name="spk_channel_out_9point1point6">9.1.6 聲道</string>
     <string name="spk_channel_out_front_left">前置左聲道</string>
@@ -337,6 +338,8 @@
     <string name="rename_playlist">重新命名播放列表</string>
     <string name="edit_playlist_failed">編輯播放列表失敗：%s</string>
     <string name="add_to_playlist">新增到播放列表</string>
+    <string name="remove_from_playlist">從播放列表移除</string>
+    <string name="remove_from_playlist_menu">從播放列表移除…</string>
     <string name="still_refreshing">正在重新整理，第 %1$d 步，共 %2$d 步：%3$s</string>
     <string name="home_menu_quick_refresh">快速重新整理</string>
     <string name="add_to_queue">新增到佇列</string>
@@ -572,8 +575,8 @@
     <string name="mygomusic_plugin_error_rate">GitHub 要求稍後再試</string>
     <string name="mygomusic_plugin_error_github">連不上 GitHub</string>
     <string name="mygomusic_plugin_version_unknown">未知版本</string>
-    <string name="mygomusic_my_playlists">我的歌單</string>
-    <string name="mygomusic_saved_playlists">收藏的歌單</string>
+    <string name="mygomusic_my_playlists">我的播放列表</string>
+    <string name="mygomusic_saved_playlists">收藏的播放列表</string>
     <string name="mygomusic_empty">沒有可列出的內容</string>
     <string name="mygomusic_stream_only">本應用程式只播放 stream 外掛程式。</string>
     <string name="mygomusic_open_settings">外掛程式設定</string>
@@ -591,14 +594,8 @@
     <string name="mygomusic_play_failed">無法播放這首歌</string>
     <string name="mygomusic_unsave">取消收藏</string>
     <string name="mygomusic_save">收藏</string>
-    <string name="mygomusic_add_to_playlist">添加到歌單</string>
-    <string name="mygomusic_add_to_playlist_menu">添加到歌單…</string>
-    <string name="mygomusic_remove_from_playlist">從歌單中移除</string>
-    <string name="mygomusic_new_playlist">新建歌單</string>
-    <string name="mygomusic_new_playlist_item">新建歌單…</string>
-    <string name="mygomusic_playlist_name">歌單名稱</string>
     <string name="mygomusic_create">創建</string>
-    <string name="mygomusic_added">已添加到歌單</string>
+    <string name="mygomusic_added">已添加到播放列表</string>
     <string name="mygomusic_home">首頁</string>
     <string name="mygomusic_liked">我喜歡</string>
     <string name="mygomusic_saved_albums">收藏的專輯</string>
