@@ -24,6 +24,18 @@
         android:visible="false"
         app:showAsAction="always" />
     <item
+        android:id="@+id/mygomusic_star"
+        android:icon="@drawable/ic_star_border"
+        android:title="@string/mygomusic_save"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/mygomusic_follow"
+        android:icon="@drawable/ic_person_add"
+        android:title="@string/mygomusic_follow"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/mygomusic_save"
         android:title="@string/mygomusic_save"
         android:visible="false"

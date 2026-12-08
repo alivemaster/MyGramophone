@@ -93,7 +93,7 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
         scaffold.toolbar?.inflateMenu(R.menu.mygomusic_page_menu)
         scaffold.toolbar?.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.mygomusic_save -> {
+                R.id.mygomusic_save, R.id.mygomusic_star -> {
                     toggleSaved()
                     true
                 }
@@ -158,12 +158,15 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
     private fun toggleSaved() {
         val current = saved ?: return
         val id = idArg()
-        if (saving || kind() != KIND_ALBUM || id.isEmpty()) return
+        val kind = kind()
+        if (saving || id.isEmpty() || (kind != KIND_ALBUM && kind != KIND_PLAYLIST)) return
         saving = true
         applySaved()
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                library.saveAlbum(pluginId(), id, !current)
+                if (kind == KIND_ALBUM) library.saveAlbum(pluginId(), id, !current)
+                else if (current) library.unsave(pluginId(), id)
+                else library.save(pluginId(), id)
                 if (view == null) return@launch
                 saved = !current
             } catch (e: CancellationException) {
@@ -178,11 +181,23 @@ class PluginPlaylistDetailFragment : BaseFragment(true) {
     }
 
     private fun applySaved() {
-        val item = scaffold.toolbar?.menu?.findItem(R.id.mygomusic_save) ?: return
         val state = saved
-        item.isVisible = kind() == KIND_ALBUM && state != null
-        item.isEnabled = !saving
-        if (state != null) item.setTitle(if (state) R.string.mygomusic_unsave else R.string.mygomusic_save)
+        val album = scaffold.toolbar?.menu?.findItem(R.id.mygomusic_save)
+        if (album != null) {
+            album.isVisible = kind() == KIND_ALBUM && state != null
+            album.isEnabled = !saving
+            if (state != null) album.setTitle(if (state) R.string.mygomusic_unsave else R.string.mygomusic_save)
+        }
+        val star = scaffold.toolbar?.menu?.findItem(R.id.mygomusic_star)
+        if (star != null) {
+            val show = kind() == KIND_PLAYLIST && state != null
+            star.isVisible = show
+            star.isEnabled = !saving
+            if (show && state != null) {
+                star.setIcon(if (state) R.drawable.ic_star else R.drawable.ic_star_border)
+                star.setTitle(if (state) R.string.mygomusic_unsave else R.string.mygomusic_save)
+            }
+        }
         applyEdit()
     }
 

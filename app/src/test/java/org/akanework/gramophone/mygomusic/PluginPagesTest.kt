@@ -232,6 +232,19 @@ class PluginPagesTest {
     }
 
     @Test
+    fun playlistStarAndArtistFollowNeedTheExport() {
+        val save = setOf("savePlaylist")
+        assertEquals(false, playlistStar(save, mine = false, saved = false))
+        assertEquals(true, playlistStar(save, mine = false, saved = true))
+        assertEquals(null, playlistStar(save, mine = true, saved = false))
+        assertEquals(null, playlistStar(emptySet(), mine = false, saved = true))
+        val follow = setOf("followArtist")
+        assertEquals(false, artistFollow(follow, following = false))
+        assertEquals(true, artistFollow(follow, following = true))
+        assertEquals(null, artistFollow(emptySet(), following = true))
+    }
+
+    @Test
     fun savedArgRoundTripsTheAlbumToolbar() {
         assertEquals(1, savedArg(true))
         assertEquals(0, savedArg(false))

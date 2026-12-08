@@ -205,6 +205,8 @@ internal sealed interface PluginPage {
         val title: String,
         val albums: List<PluginRow>,
         val tracks: List<PluginTrack>,
+        /** Null when the source has no `followArtist`. Otherwise whether the listener follows them. */
+        val following: Boolean? = null,
         val add: Boolean = false,
         val artist: Boolean = false,
         val album: Boolean = false,
@@ -480,6 +482,16 @@ internal fun savedArg(saved: Boolean?): Int = when (saved) {
     null -> -1
 }
 
+/**
+ * Null hides the star. Saving someone else's playlist needs `savePlaylist`; the listener's own does not.
+ */
+internal fun playlistStar(exports: Set<String>, mine: Boolean, saved: Boolean): Boolean? =
+    if ("savePlaylist" in exports && !mine) saved else null
+
+/** Null hides the follow button. The artist page only follows when `followArtist` is exported. */
+internal fun artistFollow(exports: Set<String>, following: Boolean): Boolean? =
+    if ("followArtist" in exports) following else null
+
 internal fun savedOf(arg: Int): Boolean? = when (arg) {
     1 -> true
     0 -> false
@@ -621,10 +633,15 @@ internal class PluginLibrary(context: Context) {
             title = person?.str("name").orEmpty().ifEmpty { title },
             albums = albumRows(obj.optJSONArray("albums")),
             tracks = parseTracks(obj.optJSONArray("tracks")),
+            following = artistFollow(ctx.exports, person?.bool("following") == true),
             add = links.add,
             artist = links.artist,
             album = links.album,
         )
+    }
+
+    suspend fun follow(pluginId: String, id: String, on: Boolean) = act(pluginId) {
+        it.runtime.call("followArtist", mapOf("id" to id, "on" to on))
     }
 
     suspend fun saveAlbum(pluginId: String, id: String, on: Boolean) = act(pluginId) {
@@ -667,7 +684,16 @@ internal class PluginLibrary(context: Context) {
         val tracks = parseTracks(obj.optJSONArray("tracks"))
         val mine = if (obj.has("mine")) obj.bool("mine") else hintMine
         val fixed = if (obj.has("fixed")) obj.bool("fixed") else hintFixed
-        listed(obj.str("name").ifEmpty { title }, tracks, ctx.exports, playlist = true, mine = mine, fixed = fixed)
+        val saved = playlistStar(ctx.exports, mine, obj.bool("saved"))
+        listed(
+            obj.str("name").ifEmpty { title },
+            tracks,
+            ctx.exports,
+            playlist = true,
+            mine = mine,
+            fixed = fixed,
+            saved = saved,
+        )
     }
 
     private suspend fun album(pluginId: String, id: String, title: String): PluginPage = load(pluginId) { ctx ->
